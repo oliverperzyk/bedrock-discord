@@ -65,6 +65,21 @@ export type { IGuildBanListOptions } from "../../models/sdk/guilds/client/interf
 export type { IGuildBan } from "../../models/sdk/guilds/bans/interfaces/IGuildBan"
 
 /**
+ * @summary Guild Auto Moderation rules.
+ * @description Public rule snapshots and their configuration models.
+ */
+export { GuildAutoModerationRule } from "./autoModeration/GuildAutoModerationRule"
+export { AutoModerationRuleEventType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationRuleEventType"
+export { AutoModerationRuleTriggerType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationRuleTriggerType"
+export { AutoModerationActionType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationActionType"
+export { AutoModerationRuleKeywordPresetType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationRuleKeywordPresetType"
+export type { AutoModerationTriggerMetadata } from "../../models/sdk/guilds/autoModeration/base/types/AutoModerationTriggerMetadata"
+export type { AutoModerationAction } from "../../models/sdk/guilds/autoModeration/base/types/AutoModerationAction"
+export type { AutoModerationRuleSnapshot } from "../../models/sdk/guilds/autoModeration/base/types/AutoModerationRuleSnapshot"
+export type { AutoModerationRuleCreateOptions } from "../../models/sdk/guilds/autoModeration/client/types/AutoModerationRuleCreateOptions"
+export type { AutoModerationRuleEditOptions } from "../../models/sdk/guilds/autoModeration/client/types/AutoModerationRuleEditOptions"
+
+/**
  * @summary Guild invites.
  * @description Public SDK surface for guild invites.
  */
