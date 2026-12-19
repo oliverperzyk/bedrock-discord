@@ -1,11 +1,12 @@
 import type { Snowflake } from "../../models/sdk/data/snowflakes/types/Snowflake"
 import type { ISticker } from "../../models/sdk/stickers/base/interfaces/ISticker"
-import type { IStickerUser } from "../../models/sdk/stickers/base/interfaces/IStickerUser"
 import type { StickerType } from "../../models/sdk/stickers/base/enums/StickerType"
 import type { StickerFormatType } from "../../models/sdk/stickers/base/enums/StickerFormatType"
 import type { IStickerFetchOptions } from "../../models/sdk/stickers/client/interfaces/IStickerFetchOptions"
-import { DiscordRestClient } from "../client/DiscordRestClient"
+import type { DiscordRestClient } from "../client/DiscordRestClient"
 import { Routes } from "../globals/Routes"
+import type { User } from "../users/User"
+import { UserManager } from "../users/UserManager"
 
 /**
  * @summary Represents a Discord sticker.
@@ -19,6 +20,12 @@ import { Routes } from "../globals/Routes"
  */
 class Sticker {
     /**
+     * @summary Uploader.
+     * @description Public user snapshot when Discord supplies an uploader.
+     */
+    public readonly user: User | undefined
+
+    /**
      * @summary Creates a sticker snapshot.
      * @description Hydrates API data without making a request; fetch returns a new snapshot.
      * @param client - Shared authenticated REST client.
@@ -27,7 +34,9 @@ class Sticker {
     public constructor(
         public readonly client: DiscordRestClient,
         private readonly data: ISticker,
-    ) {}
+    ) {
+        this.user = new UserManager(client).resolve(data.user) ?? undefined
+    }
 
     /**
      * @summary Sticker identifier.
@@ -102,19 +111,19 @@ class Sticker {
     }
 
     /**
-     * @summary Uploader.
-     * @description Public user wire data when caller permissions allow it.
-     */
-    public get user(): IStickerUser | undefined {
-        return this.data.user
-    }
-
-    /**
      * @summary Pack ordering.
      * @description Position within a standard sticker pack.
      */
     public get sortValue(): number | undefined {
         return this.data.sort_value
+    }
+
+    /**
+     * @summary Serializes this sticker.
+     * @description Returns Discord's sticker payload, including any raw uploader data supplied by the endpoint.
+     */
+    public toJSON(): ISticker {
+        return { ...this.data }
     }
 
     /**
