@@ -149,6 +149,22 @@ class Message {
     }
 
     /**
+     * @summary Reaction summaries.
+     * @description Preserves omission on response shapes such as guild search.
+     */
+    public get reactions(): IMessageResponse["reactions"] {
+        return this.data.reactions
+    }
+
+    /**
+     * @summary Forwarded message data.
+     * @description Discord supplies partial message data for a forward without an account author.
+     */
+    public get forwardedSnapshots(): IMessageResponse["message_snapshots"] {
+        return this.data.message_snapshots
+    }
+
+    /**
      * @summary Message reference.
      * @description Carries the source identifiers supplied by Discord.
      */
