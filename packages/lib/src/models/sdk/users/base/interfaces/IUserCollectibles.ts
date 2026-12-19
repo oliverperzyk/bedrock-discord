@@ -7,9 +7,9 @@ import type { IUserNameplate } from "./IUserNameplate"
 interface IUserCollectibles {
     /**
      * @summary Equipped nameplate.
-     * @description Nameplate currently shown on the profile, when the user has one equipped.
+     * @description Nameplate currently shown on the profile. Null means no nameplate is equipped.
      */
-    readonly nameplate?: IUserNameplate
+    readonly nameplate?: IUserNameplate | null
 }
 
 export type { IUserCollectibles }
