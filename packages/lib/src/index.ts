@@ -85,3 +85,9 @@ export * from "./sdk/guilds"
  * @description Public user snapshots and REST operations for the authenticated bot.
  */
 export * from "./sdk/users"
+
+/**
+ * @summary Discord messages.
+ * @description Shared message snapshots, channel managers and message payload contracts.
+ */
+export * from "./sdk/messages"
