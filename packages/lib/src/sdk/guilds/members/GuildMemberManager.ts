@@ -209,12 +209,14 @@ class GuildMemberManager {
     }
     /**
      * @summary Hydrates a member snapshot.
-     * @description Uses the route ID when an item response omits the user object.
+     * @description Uses the route ID when an item response omits the user ID and rejects conflicting IDs.
      * @param data - Discord member payload
      * @param userId - Known user ID from the item route
      */
     private resolve(data: IGuildMember | undefined, userId?: Snowflake): GuildMember | null {
-        const id = data?.user?.id ?? userId
+        const embeddedId = data?.user?.id
+        if (userId !== undefined && embeddedId !== undefined && embeddedId !== userId) return null
+        const id = embeddedId ?? userId
         if (!data || typeof id !== "string" || !/^\d+$/.test(id)) return null
         return new GuildMember(this, data, id)
     }
