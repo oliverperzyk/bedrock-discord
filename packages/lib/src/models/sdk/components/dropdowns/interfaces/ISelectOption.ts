@@ -1,4 +1,4 @@
-import type { IPartialEmoji } from "../../../../emojis/base/interfaces/IPartialEmoji"
+import type { IPartialEmoji } from "../../../emojis/base/interfaces/IPartialEmoji"
 
 /**
  * @summary Choice in a string select menu.
