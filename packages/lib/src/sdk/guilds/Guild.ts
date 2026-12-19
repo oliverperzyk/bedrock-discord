@@ -4,6 +4,7 @@ import type { IGuildInvite } from "../../models/sdk/invites/base/interfaces/IGui
 import { GuildStickerManager } from "../stickers/GuildStickerManager"
 import { GuildEmojiManager } from "../emojis/managers/GuildEmojiManager"
 import { GuildBanManager } from "./bans/GuildBanManager"
+import { GuildAutoModerationRuleManager } from "./autoModeration/GuildAutoModerationRuleManager"
 import { GuildRoleManager } from "./roles/GuildRoleManager"
 import { GuildMemberManager } from "./members/GuildMemberManager"
 import type { GuildManager } from "./GuildManager"
@@ -18,10 +19,17 @@ import { Routes } from "../globals/Routes"
  * @description Read-only guild snapshot with item operations.
  * @example
  * ```ts
- * const refreshed = await guild.refresh()
+ * const guild = await guilds.fetch(guildId)
+ * const rules = await guild?.autoModerationRules.list()
  * ```
  */
 class Guild {
+    /**
+     * @summary Guild Auto Moderation rules.
+     * @description Scopes rule reads and mutations to this guild through the shared REST client.
+     */
+    public readonly autoModerationRules: GuildAutoModerationRuleManager
+
     /**
      * @summary Guild message search.
      * @description Queries the guild’s index across channels with a single request.
@@ -66,7 +74,7 @@ class Guild {
 
     /**
      * @summary Creates a guild snapshot.
-     * @description Associates immutable response data with its originating manager.
+     * @description Associates immutable response data with its originating manager and initializes guild-scoped operations.
      * @param manager - Manager that loaded the guild
      * @param data - Mapped guild response
      * @param withCounts - Whether this snapshot requested counts
@@ -76,6 +84,7 @@ class Guild {
         public readonly data: GuildSnapshot,
         private readonly withCounts = false,
     ) {
+        this.autoModerationRules = new GuildAutoModerationRuleManager(this.manager.client, this.id)
         this.messages = new GuildMessageSearchManager(this.manager.client, this.id)
         this.channels = new GuildChannelManager(this.manager.client, this.id)
 
