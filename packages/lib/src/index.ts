@@ -79,3 +79,9 @@ export * from "./sdk/channels"
  * @description Guild snapshots and scoped managers for Discord guild operations.
  */
 export * from "./sdk/guilds"
+
+/**
+ * @summary SDK user resources.
+ * @description Public user snapshots and REST operations for the authenticated bot.
+ */
+export * from "./sdk/users"
