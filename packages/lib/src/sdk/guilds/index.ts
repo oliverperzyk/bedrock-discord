@@ -66,9 +66,10 @@ export type { IGuildBan } from "../../models/sdk/guilds/bans/interfaces/IGuildBa
 
 /**
  * @summary Guild Auto Moderation rules.
- * @description Public rule snapshots and their configuration models.
+ * @description Public rule snapshots, guild manager, and their configuration models.
  */
 export { GuildAutoModerationRule } from "./autoModeration/GuildAutoModerationRule"
+export { GuildAutoModerationRuleManager } from "./autoModeration/GuildAutoModerationRuleManager"
 export { AutoModerationRuleEventType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationRuleEventType"
 export { AutoModerationRuleTriggerType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationRuleTriggerType"
 export { AutoModerationActionType } from "../../models/sdk/guilds/autoModeration/base/enums/AutoModerationActionType"
