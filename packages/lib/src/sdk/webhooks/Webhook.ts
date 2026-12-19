@@ -1,3 +1,5 @@
+import type { IExecuteWebhookQuery } from "../../models/sdk/webhooks/client/interfaces/IExecuteWebhookQuery"
+import type { IExecuteWebhookMessagePayload } from "../../models/sdk/webhooks/client/interfaces/IExecuteWebhookMessagePayload"
 import { HttpClient } from "../../internal/clients/HttpClient"
 import { CacheManager } from "../../data/CacheManager"
 import type { IRequestResponse } from "../../models/internal/clients/http/interfaces/IRequestResponse"
@@ -388,6 +390,88 @@ class Webhook {
             return true
         } catch {
             return false
+        }
+    }
+
+    /**
+     * @summary Executes this webhook.
+     * @description Waits for a snapshot of the created message.
+     * @param payload - Message fields, builders and optional files.
+     * @param query - Thread context, component handling and wait preference.
+     */
+    public execute(
+        payload: IExecuteWebhookMessagePayload,
+        query: IExecuteWebhookQuery & { readonly wait: true },
+    ): Promise<Message | null>
+
+    /**
+     * @summary Executes this webhook.
+     * @description Reports whether Discord accepted execution without a response body.
+     * @param payload - Message fields, builders and optional files.
+     * @param query - Thread context, component handling and wait preference.
+     */
+    public execute(
+        payload: IExecuteWebhookMessagePayload,
+        query?: IExecuteWebhookQuery & { readonly wait?: false },
+    ): Promise<boolean>
+
+    /**
+     * @summary Executes this webhook.
+     * @description The wait flag determines the result shape.
+     * @param payload - Message fields, builders and optional files.
+     * @param query - Thread context, component handling and wait preference.
+     */
+    public execute(
+        payload: IExecuteWebhookMessagePayload,
+        query: IExecuteWebhookQuery,
+    ): Promise<Message | boolean | null>
+
+    /**
+     * @summary Executes this webhook.
+     * @description Uses token authentication and handles JSON or multipart execution.
+     * @param payload - Message fields, builders and optional files.
+     * @param query - Thread context, component handling and wait preference.
+     */
+    public async execute(
+        payload: IExecuteWebhookMessagePayload,
+        query: IExecuteWebhookQuery = {},
+    ): Promise<Message | boolean | null> {
+        const failure = query.wait ? null : false
+        try {
+            if (query.threadId !== undefined && payload.threadName !== undefined) return failure
+            const credentials = await this.resolveCredentials()
+            if (credentials === null) return failure
+            const url = new URL(Routes.getWebhookWithToken(credentials.id, credentials.token))
+            if (query.wait !== undefined) url.searchParams.set("wait", String(query.wait))
+            if (query.threadId !== undefined) url.searchParams.set("thread_id", query.threadId)
+            if (query.withComponents !== undefined)
+                url.searchParams.set("with_components", String(query.withComponents))
+            const files = payload.files ?? []
+            const body = serializeMessagePayload({ ...payload }, "execute", files)
+            const response =
+                files.length > 0
+                    ? await this.client.uploadMultipart<IMessageResponse>(
+                          url.toString(),
+                          { payload_json: JSON.stringify(body) },
+                          files.map((file, index) => ({ ...file, name: `files[${index}]` })),
+                          undefined,
+                          "POST",
+                          "webhook",
+                      )
+                    : await HttpClient.post<IMessageResponse>(url.toString(), undefined, { body })
+            if (!response.success) return failure
+            const channelId = query.threadId ?? Webhook.WEBHOOK_CACHE.get<IWebhook<false>>(this.uri)?.channelId
+            if (channelId != null) this.client.invalidateResource(Routes.getChannel(channelId))
+            this.client.invalidateGuildChannelLists()
+            if (!query.wait) return true
+            const message = new Message(this.users, response.data)
+            const threadId = query.threadId ?? (payload.threadName === undefined ? undefined : message.channelId)
+            Webhook.messageGeneration++
+            this.messageCache.set(this.messageCacheKey(message.id, threadId), message.data)
+            this.client.invalidateResource(Routes.getChannel(message.channelId))
+            return message
+        } catch {
+            return failure
         }
     }
 
