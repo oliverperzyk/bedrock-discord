@@ -1,6 +1,8 @@
 import type { Snowflake } from "../../../models/sdk/data/snowflakes/types/Snowflake"
 import type { IResourceFetchOptions } from "../../../models/sdk/client/interfaces/IResourceFetchOptions"
 import type { IMessageResponse } from "../../../models/sdk/messages/wire/interfaces/IMessageResponse"
+import type { IPartialUserResponse } from "../../../models/sdk/users/wire/interfaces/IPartialUserResponse"
+import { User } from "../../users/User"
 import type { DiscordRestClient } from "../../client/DiscordRestClient"
 import { UserManager } from "../../users/UserManager"
 import { Routes } from "../../globals/Routes"
@@ -10,6 +12,9 @@ import type { IMessageCreateOptions } from "../../../models/sdk/messages/client/
 import type { IMessageEditOptions } from "../../../models/sdk/messages/client/interfaces/IMessageEditOptions"
 import type { IMessageListOptions } from "../../../models/sdk/messages/client/interfaces/IMessageListOptions"
 import type { IMessageReplyOptions } from "../../../models/sdk/messages/client/interfaces/IMessageReplyOptions"
+import type { IReactionUserListOptions } from "../../../models/sdk/messages/client/interfaces/IReactionUserListOptions"
+import type { IMessagePinListOptions } from "../../../models/sdk/messages/client/interfaces/IMessagePinListOptions"
+import type { IMessagePinPage } from "../../../models/sdk/messages/client/interfaces/IMessagePinPage"
 
 /**
  * @summary Channel-scoped message operations.
@@ -123,6 +128,99 @@ class ChannelMessageManager {
      */
     public async delete(id: Snowflake, reason?: string): Promise<boolean> {
         const response = await this.client.delete(Routes.getChannelMessages(this.channelId, id), reason)
+        if (response.success) this.invalidate(id)
+        return response.success
+    }
+
+    /**
+     * @summary Updates the current account’s reaction.
+     * @description Invalidates the message snapshot on success.
+     * @param id - Message snowflake.
+     * @param emoji - Unicode emoji or custom name:id.
+     */
+    public async addReaction(id: Snowflake, emoji: string): Promise<boolean> {
+        const response = await this.client.put(
+            Routes.getChannelMessages(this.channelId, `${id}/reactions/${encodeURIComponent(emoji)}/@me`),
+        )
+        if (response.success) this.invalidate(id)
+        return response.success
+    }
+
+    /**
+     * @summary Updates the current account’s reaction.
+     * @description Invalidates the message snapshot on success.
+     * @param id - Message snowflake.
+     * @param emoji - Unicode emoji or custom name:id.
+     */
+    public async removeOwnReaction(id: Snowflake, emoji: string): Promise<boolean> {
+        const response = await this.client.delete(
+            Routes.getChannelMessages(this.channelId, `${id}/reactions/${encodeURIComponent(emoji)}/@me`),
+        )
+        if (response.success) this.invalidate(id)
+        return response.success
+    }
+
+    /**
+     * @summary Lists users for a reaction.
+     * @description Returns a single page of account snapshots.
+     * @param id - Message snowflake.
+     * @param emoji - Unicode emoji or custom name:id.
+     * @param options - User cursor, page size and reaction type.
+     */
+    public async listReactionUsers(
+        id: Snowflake,
+        emoji: string,
+        options: IReactionUserListOptions = {},
+    ): Promise<readonly User[] | null> {
+        const response = await this.client.get<IPartialUserResponse[]>(
+            Routes.getChannelMessages(this.channelId, `${id}/reactions/${encodeURIComponent(emoji)}`, { ...options }),
+        )
+        return response.success ? response.data.map((user) => new User(this.users, user)) : null
+    }
+
+    /**
+     * @summary Lists channel pins.
+     * @description Preserves the pin timestamp and pagination state.
+     * @param options - Pin timestamp cursor and page size.
+     */
+    public async listPins(options: IMessagePinListOptions = {}): Promise<IMessagePinPage | null> {
+        const response = await this.client.get<{
+            items: { pinned_at: string; message: IMessageResponse }[]
+            has_more: boolean
+        }>(Routes.getChannelMessages(this.channelId, "pins", { ...options }))
+        return response.success
+            ? {
+                  items: response.data.items.map((item) => ({
+                      pinnedAt: item.pinned_at,
+                      message: new Message(this.users, item.message),
+                  })),
+                  hasMore: response.data.has_more,
+              }
+            : null
+    }
+
+    /**
+     * @summary Pins a message.
+     * @description Uses the current Discord message pin route.
+     * @param id - Message snowflake.
+     * @param reason - Optional audit-log reason.
+     */
+    public async pin(id: Snowflake, reason?: string): Promise<boolean> {
+        const url = Routes.getChannelMessages(this.channelId, `pins/${id}`)
+        const response = await this.client.put(url, undefined, reason)
+        if (response.success) this.invalidate(id)
+        return response.success
+    }
+
+    /**
+     * @summary Unpins a message.
+     * @description Uses the current Discord message pin route.
+     * @param id - Message snowflake.
+     * @param reason - Optional audit-log reason.
+     */
+    public async unpin(id: Snowflake, reason?: string): Promise<boolean> {
+        const url = Routes.getChannelMessages(this.channelId, `pins/${id}`)
+        const response = await this.client.delete(url, reason)
         if (response.success) this.invalidate(id)
         return response.success
     }
