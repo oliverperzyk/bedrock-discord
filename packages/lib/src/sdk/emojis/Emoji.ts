@@ -1,7 +1,8 @@
 import type { Snowflake } from "../../models/sdk/data/snowflakes/types/Snowflake"
 import type { IEmoji } from "../../models/sdk/emojis/base/interfaces/IEmoji"
-import type { IEmojiUser } from "../../models/sdk/emojis/base/interfaces/IEmojiUser"
-import { DiscordRestClient } from "../client/DiscordRestClient"
+import type { DiscordRestClient } from "../client/DiscordRestClient"
+import type { User } from "../users/User"
+import { UserManager } from "../users/UserManager"
 
 /**
  * @summary Represents a Discord emoji.
@@ -14,6 +15,12 @@ import { DiscordRestClient } from "../client/DiscordRestClient"
  */
 class Emoji {
     /**
+     * @summary Uploader.
+     * @description Public user snapshot when the endpoint includes an uploader.
+     */
+    public readonly user: User | undefined
+
+    /**
      * @summary Creates an emoji snapshot.
      * @description Preserves wire data and optional guild context without sending a request.
      * @param client - Shared authenticated REST client.
@@ -24,7 +31,9 @@ class Emoji {
         public readonly client: DiscordRestClient,
         protected readonly data: IEmoji,
         public readonly guildId?: Snowflake,
-    ) {}
+    ) {
+        this.user = new UserManager(client).resolve(data.user) ?? undefined
+    }
 
     /**
      * @summary Emoji identifier.
@@ -48,14 +57,6 @@ class Emoji {
      */
     public get roles(): readonly Snowflake[] | undefined {
         return this.data.roles
-    }
-
-    /**
-     * @summary Uploader.
-     * @description Public user wire data when the endpoint includes it.
-     */
-    public get user(): IEmojiUser | undefined {
-        return this.data.user
     }
 
     /**
@@ -99,7 +100,7 @@ class Emoji {
         return {
             ...this.data,
             ...(this.data.roles === undefined ? {} : { roles: [...this.data.roles] }),
-            ...(this.data.user === undefined ? {} : { user: { ...this.data.user } }),
+            ...(this.data.user == null ? {} : { user: { ...this.data.user } }),
         }
     }
 
