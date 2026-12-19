@@ -5,7 +5,7 @@ import { Guild } from "./Guild"
 import type { IGuildResponse } from "../../models/sdk/guilds/wire/interfaces/IGuildResponse"
 import type { IGuildPreview } from "../../models/sdk/guilds/base/interfaces/IGuildPreview"
 import type { IGuildFetchOptions } from "../../models/sdk/guilds/client/interfaces/IGuildFetchOptions"
-import { mapGuild } from "../../internal/guilds/mapGuild"
+import { GuildMapper } from "../../internal/guilds/GuildMapper"
 import { SnowflakeManager } from "../data/SnowflakeManager"
 
 /**
@@ -60,7 +60,7 @@ class GuildManager {
      */
     public resolve(data: IGuildResponse | undefined, withCounts = false): Guild | null {
         if (!data || !SnowflakeManager.isSnowflake(data.id) || typeof data.name !== "string") return null
-        return new Guild(this, mapGuild(data), withCounts)
+        return new Guild(this, GuildMapper.map(data), withCounts)
     }
 }
 export { GuildManager }
