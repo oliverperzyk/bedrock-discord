@@ -1,4 +1,4 @@
-import type { Snowflake } from "../../../../data/snowflakes/types/Snowflake"
+import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
 import type { SelectDefaultValueType } from "../enums/SelectDefaultValueType"
 
 /**
