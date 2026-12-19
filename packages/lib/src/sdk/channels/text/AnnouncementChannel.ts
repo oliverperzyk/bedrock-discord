@@ -1,3 +1,4 @@
+import { AnnouncementMessageManager } from "../../messages/managers/AnnouncementMessageManager"
 import type { IChannel } from "../../../models/sdk/channels/base/interfaces/IChannel"
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import type { ChannelManager } from "../managers/ChannelManager"
@@ -16,6 +17,12 @@ import type { IFollowedChannel } from "../../../models/sdk/channels/base/interfa
  */
 class AnnouncementChannel extends BaseGuildTextChannel<ChannelType.GUILD_ANNOUNCEMENT> {
     /**
+     * @summary Announcement message operations.
+     * @description Adds crossposting to the common guild message operations.
+     */
+    declare public readonly messages: AnnouncementMessageManager
+
+    /**
      * @summary Creates a channel snapshot.
      * @description Binds Discord's response data to the manager that loaded the resource.
      * @param manager - Owning channel manager.
@@ -23,6 +30,7 @@ class AnnouncementChannel extends BaseGuildTextChannel<ChannelType.GUILD_ANNOUNC
      */
     public constructor(manager: ChannelManager, data: IChannel<ChannelType.GUILD_ANNOUNCEMENT>) {
         super(manager, data)
+        this.messages = new AnnouncementMessageManager(manager.client, data.id)
     }
 
     /**
