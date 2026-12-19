@@ -1,4 +1,5 @@
 import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
+import type { IPartialUserResponse } from "../../../users/wire/interfaces/IPartialUserResponse"
 
 /**
  * @summary GuildMember.
@@ -7,9 +8,9 @@ import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
 interface IGuildMember {
     /**
      * @summary Discord user when included.
-     * @description Value for user in this contract.
+     * @description Carries the embedded public user payload when Discord supplies it.
      */
-    readonly user?: Readonly<{ id: Snowflake; username?: string; global_name?: string | null; avatar?: string | null }>
+    readonly user?: IPartialUserResponse
 
     /**
      * @summary Guild nickname.
