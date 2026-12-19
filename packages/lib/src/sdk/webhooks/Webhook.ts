@@ -327,6 +327,7 @@ class Webhook {
             const credentials: { id: Snowflake; token: string } | null = await this.resolveCredentials()
             if (credentials === null) return null
 
+            const generation = Webhook.messageGeneration
             const files = payload.files ?? []
             const body = serializeMessagePayload({ ...payload }, "webhookEdit", files)
             const url = Routes.getWebhookMessage(credentials.id, credentials.token, messageId, {
@@ -347,8 +348,9 @@ class Webhook {
             if (!response.success) return null
 
             const message = new Message(this.users, response.data)
-            Webhook.messageGeneration++
-            this.messageCache.set(this.messageCacheKey(messageId, query.threadId), message.data)
+            const key = this.messageCacheKey(messageId, query.threadId)
+            if (generation === Webhook.messageGeneration++) this.messageCache.set(key, message.data)
+            else this.messageCache.delete(key)
             this.client.invalidateResource(Routes.getChannelMessages(message.channelId, message.id))
             return message
         } catch {
@@ -378,9 +380,7 @@ class Webhook {
             Webhook.messageGeneration++
             const key = this.messageCacheKey(messageId, query.threadId)
             const channelId =
-                query.threadId ??
-                this.messageCache.get<IMessageResponse>(key)?.channel_id ??
-                Webhook.WEBHOOK_CACHE.get<IWebhook<false>>(this.uri)?.channelId
+                query.threadId ?? this.messageCache.get<IMessageResponse>(key)?.channel_id ?? this.cachedChannelId()
             this.messageCache.delete(key)
             if (channelId != null) {
                 this.client.invalidateResource(Routes.getChannelMessages(channelId, messageId))
@@ -441,6 +441,7 @@ class Webhook {
             if (query.threadId !== undefined && payload.threadName !== undefined) return failure
             const credentials = await this.resolveCredentials()
             if (credentials === null) return failure
+            const generation = Webhook.messageGeneration
             const url = new URL(Routes.getWebhookWithToken(credentials.id, credentials.token))
             if (query.wait !== undefined) url.searchParams.set("wait", String(query.wait))
             if (query.threadId !== undefined) url.searchParams.set("thread_id", query.threadId)
@@ -460,14 +461,15 @@ class Webhook {
                       )
                     : await HttpClient.post<IMessageResponse>(url.toString(), undefined, { body })
             if (!response.success) return failure
-            const channelId = query.threadId ?? Webhook.WEBHOOK_CACHE.get<IWebhook<false>>(this.uri)?.channelId
+            const channelId = query.threadId ?? this.cachedChannelId()
             if (channelId != null) this.client.invalidateResource(Routes.getChannel(channelId))
             this.client.invalidateGuildChannelLists()
             if (!query.wait) return true
             const message = new Message(this.users, response.data)
             const threadId = query.threadId ?? (payload.threadName === undefined ? undefined : message.channelId)
-            Webhook.messageGeneration++
-            this.messageCache.set(this.messageCacheKey(message.id, threadId), message.data)
+            if (generation === Webhook.messageGeneration) {
+                this.messageCache.set(this.messageCacheKey(message.id, threadId), message.data)
+            }
             this.client.invalidateResource(Routes.getChannel(message.channelId))
             return message
         } catch {
@@ -485,6 +487,15 @@ class Webhook {
         const token: string | null = await this.getToken()
         if (id === null || token === null) return null
         return { id, token }
+    }
+
+    /**
+     * @summary Finds the webhook’s cached channel.
+     * @description Reads the Discord wire name while accepting the existing public metadata shape.
+     */
+    private cachedChannelId(): Snowflake | null | undefined {
+        const data = Webhook.WEBHOOK_CACHE.get<IWebhook<false> & { readonly channel_id?: Snowflake | null }>(this.uri)
+        return data?.channel_id ?? data?.channelId
     }
 
     /**
