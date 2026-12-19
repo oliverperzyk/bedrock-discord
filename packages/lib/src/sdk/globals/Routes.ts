@@ -34,6 +34,24 @@ class Routes {
     public static readonly DISCORD_API_BASE_URL: string = "https://discord.com/api/v10"
 
     /**
+     * @summary Builds a channel message URL.
+     * @description Targets the collection, a message, or a documented message subresource.
+     * @param channelId - Channel or thread snowflake.
+     * @param suffix - Message snowflake or message subresource path.
+     * @param query - Discord query parameters.
+     */
+    public static getChannelMessages(
+        channelId: Snowflake,
+        suffix: string = "",
+        query: Record<string, string | number | boolean> = {},
+    ): string {
+        return Routes.resolveUrl(
+            `/channels/${Routes.channelSnowflake(channelId)}/messages${suffix ? `/${suffix}` : ""}`,
+            query,
+        )
+    }
+
+    /**
      * @summary Builds a user item route.
      * @description Targets the public profile for one Discord account.
      * @param userId - Discord user snowflake.
