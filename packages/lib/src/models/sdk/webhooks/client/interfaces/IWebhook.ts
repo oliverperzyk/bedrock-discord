@@ -1,7 +1,7 @@
 import type { IPartialChannel } from "../../../channels/base/interfaces/IPartialChannel"
 import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
 import type { IPartialGuild } from "../../../guilds/base/interfaces/IPartialGuild"
-import type { IPartialUser } from "../../../users/base/interfaces/IPartialUser"
+import type { IPartialUserResponse } from "../../../users/wire/interfaces/IPartialUserResponse"
 import type { WebhookType } from "../enums/WebhookType"
 
 /**
@@ -44,7 +44,12 @@ type IWebhook<Detailed extends boolean = false> = {
      * @description CDN hash of the webhook's default avatar.
      */
     readonly avatar?: string
-    readonly user?: Detailed extends true ? IPartialUser : never
+
+    /**
+     * @summary Webhook creator.
+     * @description Included on authenticated responses that contain creator data. Token routes omit this field.
+     */
+    readonly user?: Detailed extends true ? IPartialUserResponse : never
 } & (
     | {
           /**

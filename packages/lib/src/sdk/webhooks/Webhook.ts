@@ -123,11 +123,11 @@ class Webhook {
 
     /**
      * @summary Gets the detailed webhook.
-     * @description Gets the detailed webhook by making a request to the webhook endpoint and checking if the response is successful.
+     * @description Fetches the webhook with its token. Discord omits the creator from token-based responses.
      * @param cache - Whenever to use the cache to get the detailed webhook.
      * @returns The detailed webhook, or `null` if the detailed webhook is not found.
      */
-    public async getDetailedWebhook(cache: boolean = true): Promise<IWebhook<true> | null> {
+    public async getDetailedWebhook(cache: boolean = true): Promise<IWebhook<false> | null> {
         try {
             if (this.internalId === null) {
                 const baseWebhook: IWebhook<false> | null = await this.getWebhook(cache)
@@ -136,16 +136,16 @@ class Webhook {
                 this.internalToken = baseWebhook.type === WebhookType.INCOMING ? baseWebhook.token! : null
             }
 
-            const cachedDetailedWebhook: IWebhook<true> | null | undefined = cache
-                ? Webhook.WEBHOOK_CACHE.get<IWebhook<true> | null>(this.uri)
+            const cachedDetailedWebhook: IWebhook<false> | null | undefined = cache
+                ? Webhook.WEBHOOK_CACHE.get<IWebhook<false> | null>(this.uri)
                 : undefined
             if (cache && cachedDetailedWebhook !== undefined) return cachedDetailedWebhook
             if (this.internalToken !== null) {
-                const response: IRequestResponse<IWebhook<true>> = await HttpClient.get<IWebhook<true>>(
+                const response: IRequestResponse<IWebhook<false>> = await HttpClient.get<IWebhook<false>>(
                     Routes.getWebhookWithToken(this.internalId, this.internalToken),
                 )
                 if (response.success) {
-                    const detailedWebhook: IWebhook<true> = response.data
+                    const detailedWebhook: IWebhook<false> = response.data
                     if (cache) Webhook.WEBHOOK_CACHE.set(this.uri, detailedWebhook)
                     return detailedWebhook
                 }
