@@ -1,4 +1,5 @@
 import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
+import type { IGuildMember } from "../../../guilds/members/interfaces/IGuildMember"
 
 /**
  * @summary Thread member payload.
@@ -33,7 +34,7 @@ interface IThreadMember {
      * @summary Guild member data.
      * @description Raw guild member payload included when requested and available.
      */
-    readonly member?: Readonly<Record<string, unknown>>
+    readonly member?: Readonly<Partial<IGuildMember>>
 }
 
 export type { IThreadMember }
