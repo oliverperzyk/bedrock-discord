@@ -34,6 +34,49 @@ class Routes {
     public static readonly DISCORD_API_BASE_URL: string = "https://discord.com/api/v10"
 
     /**
+     * @summary Builds a user item route.
+     * @description Targets the public profile for one Discord account.
+     * @param userId - Discord user snowflake.
+     */
+    public static getUser(userId: Snowflake): string {
+        return Routes.resolveUrl(`/users/${Routes.channelSnowflake(userId)}`)
+    }
+
+    /**
+     * @summary Builds the current account route.
+     * @description Reads or edits the Discord account authenticated by the client.
+     */
+    public static getCurrentUser(): string {
+        return Routes.resolveUrl("/users/@me")
+    }
+
+    /**
+     * @summary Builds the current account's guild listing route.
+     * @description Encodes the requested membership page and optional counts.
+     * @param query - Discord query fields for the guild page.
+     */
+    public static getCurrentUserGuilds(query: Record<string, string | number | boolean> = {}): string {
+        return Routes.resolveUrl("/users/@me/guilds", query)
+    }
+
+    /**
+     * @summary Builds the current account's guild membership route.
+     * @description Targets one guild for leaving as the authenticated bot.
+     * @param guildId - Discord guild snowflake.
+     */
+    public static getCurrentUserGuild(guildId: Snowflake): string {
+        return Routes.resolveUrl(`/users/@me/guilds/${Routes.channelSnowflake(guildId)}`)
+    }
+
+    /**
+     * @summary Builds the current account's private channels route.
+     * @description Opens a direct message channel for the authenticated bot.
+     */
+    public static getCurrentUserChannels(): string {
+        return Routes.resolveUrl("/users/@me/channels")
+    }
+
+    /**
      * @summary Gets the webhook with token.
      * @description Gets the webhook with token by concatenating the base URL with the webhook ID and token, used to get a detailed webhook.
      * @param webhookId - The ID of the webhook.
