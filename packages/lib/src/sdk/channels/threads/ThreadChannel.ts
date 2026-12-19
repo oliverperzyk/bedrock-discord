@@ -1,3 +1,6 @@
+import { Message } from "../../messages/Message"
+import { UserManager } from "../../users/UserManager"
+import { GuildMessageManager } from "../../messages/managers/GuildMessageManager"
 import type { IChannel } from "../../../models/sdk/channels/base/interfaces/IChannel"
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import type { ChannelManager } from "../managers/ChannelManager"
@@ -24,6 +27,18 @@ import type { IThreadMetadata } from "../../../models/sdk/channels/base/interfac
  */
 class ThreadChannel extends BaseChannel<ThreadChannelType> {
     /**
+     * @summary Channel message operations.
+     * @description Uses the channel ID and its owning REST client.
+     */
+    public readonly messages: GuildMessageManager
+
+    /**
+     * @summary Starter message.
+     * @description Includes the starter when Discord embeds it in the thread response.
+     */
+    public readonly starterMessage: Message | undefined
+
+    /**
      * @summary Thread member manager.
      * @description Queries or changes the membership of this thread.
      */
@@ -37,6 +52,9 @@ class ThreadChannel extends BaseChannel<ThreadChannelType> {
      */
     public constructor(manager: ChannelManager, data: IChannel<ThreadChannelType>) {
         super(manager, data)
+        this.starterMessage =
+            data.message === undefined ? undefined : new Message(new UserManager(manager.client), data.message)
+        this.messages = new GuildMessageManager(manager.client, data.id)
         this.members = new ThreadMemberManager(manager.client, data.id)
     }
 
@@ -86,14 +104,6 @@ class ThreadChannel extends BaseChannel<ThreadChannelType> {
      */
     public get appliedTags(): readonly Snowflake[] | undefined {
         return this.data.applied_tags
-    }
-
-    /**
-     * @summary Starter message.
-     * @description Raw Discord message included on a successful forum or media creation response.
-     */
-    public get starterMessage(): Readonly<Record<string, unknown>> | undefined {
-        return this.data.message
     }
 
     /**

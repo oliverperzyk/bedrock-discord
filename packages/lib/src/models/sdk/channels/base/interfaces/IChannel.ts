@@ -1,3 +1,4 @@
+import type { IMessageResponse } from "../../../messages/wire/interfaces/IMessageResponse"
 import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
 import type { IPartialUserResponse } from "../../../users/wire/interfaces/IPartialUserResponse"
 import type { ChannelType } from "../enums/ChannelType"
@@ -236,7 +237,7 @@ interface IChannel<T extends ChannelType = ChannelType> {
      * @summary Starter message.
      * @description Raw message payload included when creating a forum or media post.
      */
-    readonly message?: Readonly<Record<string, unknown>>
+    readonly message?: IMessageResponse
 }
 
 export type { IChannel }
