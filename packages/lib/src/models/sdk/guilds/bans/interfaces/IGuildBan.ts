@@ -1,4 +1,4 @@
-import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
+import type { IPartialUserResponse } from "../../../users/wire/interfaces/IPartialUserResponse"
 
 /**
  * @summary GuildBan.
@@ -13,8 +13,8 @@ interface IGuildBan {
 
     /**
      * @summary Banned Discord user.
-     * @description Value for user in this contract.
+     * @description Carries Discord's public user data for the banned account.
      */
-    readonly user: Readonly<{ id: Snowflake; username?: string; global_name?: string | null; avatar?: string | null }>
+    readonly user: IPartialUserResponse
 }
 export type { IGuildBan }
