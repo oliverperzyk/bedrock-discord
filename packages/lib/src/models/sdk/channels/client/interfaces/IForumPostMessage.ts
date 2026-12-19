@@ -1,10 +1,11 @@
+import type { IMessageCreateOptions } from "../../../messages/client/interfaces/IMessageCreateOptions"
 import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
 
 /**
  * @summary Starter message for a forum or media post.
  * @description Nested Discord create-message data uses wire field names for message payload interoperability.
  */
-interface IForumPostMessage {
+interface IForumPostMessage extends Pick<IMessageCreateOptions, "allowedMentions" | "stickerIds"> {
     /**
      * @summary Message contents.
      * @description Initial text of the thread.
@@ -27,7 +28,7 @@ interface IForumPostMessage {
      * @summary Message components.
      * @description Serialized components attached to the starter message.
      */
-    readonly components?: readonly Readonly<Record<string, unknown>>[]
+    readonly components?: IMessageCreateOptions["components"]
 
     /**
      * @summary Stickers.

@@ -1,3 +1,4 @@
+import { serializeMessagePayload } from "../../../internal/messages/serializeMessagePayload"
 import type { IChannel } from "../../../models/sdk/channels/base/interfaces/IChannel"
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import type { ChannelManager } from "../managers/ChannelManager"
@@ -72,7 +73,7 @@ abstract class ThreadOnlyChannel<T extends ChannelType.GUILD_FORUM | ChannelType
         const { name, message, appliedTags, autoArchiveDuration, rateLimitPerUser, reason, files = [] } = options
         const body = {
             name,
-            message,
+            message: serializeMessagePayload({ ...message }, "starter", files),
             applied_tags: appliedTags,
             auto_archive_duration: autoArchiveDuration,
             rate_limit_per_user: rateLimitPerUser,
