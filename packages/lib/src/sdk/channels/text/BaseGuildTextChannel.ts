@@ -1,3 +1,4 @@
+import { GuildMessageManager } from "../../messages/managers/GuildMessageManager"
 import type { IChannel } from "../../../models/sdk/channels/base/interfaces/IChannel"
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import type { ChannelManager } from "../managers/ChannelManager"
@@ -22,6 +23,12 @@ abstract class BaseGuildTextChannel<
     T extends ChannelType.GUILD_TEXT | ChannelType.GUILD_ANNOUNCEMENT,
 > extends GuildChannel<T> {
     /**
+     * @summary Channel message operations.
+     * @description Uses the channel ID and its owning REST client.
+     */
+    public readonly messages: GuildMessageManager
+
+    /**
      * @summary Creates a channel base snapshot.
      * @description Stores the manager and data shared by guild text and announcement channels.
      * @param manager - Owning channel manager.
@@ -29,6 +36,7 @@ abstract class BaseGuildTextChannel<
      */
     protected constructor(manager: ChannelManager, data: IChannel<T>) {
         super(manager, data)
+        this.messages = new GuildMessageManager(manager.client, data.id)
     }
 
     /**
@@ -75,7 +83,10 @@ abstract class BaseGuildTextChannel<
                 rate_limit_per_user: options.rateLimitPerUser,
             },
             options.reason,
-        )
+        ).then((thread) => {
+            if (thread) this.manager.client.invalidateResource(Routes.getChannelMessages(this.id, messageId))
+            return thread
+        })
     }
 
     /**
