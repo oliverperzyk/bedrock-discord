@@ -1,3 +1,4 @@
+import { GuildMessageSearchManager } from "../messages/managers/GuildMessageSearchManager"
 import { GuildChannelManager } from "./channels/GuildChannelManager"
 import type { IGuildInvite } from "../../models/sdk/invites/base/interfaces/IGuildInvite"
 import { GuildStickerManager } from "../stickers/GuildStickerManager"
@@ -21,6 +22,12 @@ import { Routes } from "../globals/Routes"
  * ```
  */
 class Guild {
+    /**
+     * @summary Guild message search.
+     * @description Queries the guild’s index across channels with a single request.
+     */
+    public readonly messages: GuildMessageSearchManager
+
     /**
      * @summary channels.
      * @description Scopes channels operations to this guild.
@@ -69,6 +76,7 @@ class Guild {
         public readonly data: GuildSnapshot,
         private readonly withCounts = false,
     ) {
+        this.messages = new GuildMessageSearchManager(this.manager.client, this.id)
         this.channels = new GuildChannelManager(this.manager.client, this.id)
 
         this.stickers = new GuildStickerManager(this.manager.client, this.id)
