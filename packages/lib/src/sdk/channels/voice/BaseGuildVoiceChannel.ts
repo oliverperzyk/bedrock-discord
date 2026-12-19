@@ -1,3 +1,4 @@
+import { GuildMessageManager } from "../../messages/managers/GuildMessageManager"
 import type { IChannel } from "../../../models/sdk/channels/base/interfaces/IChannel"
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import { GuildChannel } from "../guild/GuildChannel"
@@ -16,6 +17,12 @@ abstract class BaseGuildVoiceChannel<
     T extends ChannelType.GUILD_VOICE | ChannelType.GUILD_STAGE_VOICE,
 > extends GuildChannel<T> {
     /**
+     * @summary Channel message operations.
+     * @description Uses the channel ID and its owning REST client.
+     */
+    public readonly messages: GuildMessageManager
+
+    /**
      * @summary Creates a channel base snapshot.
      * @description Stores the manager and data shared by voice and stage channels.
      * @param manager - Owning channel manager.
@@ -23,6 +30,7 @@ abstract class BaseGuildVoiceChannel<
      */
     protected constructor(manager: ChannelManager, data: IChannel<T>) {
         super(manager, data)
+        this.messages = new GuildMessageManager(manager.client, data.id)
     }
 
     /**
