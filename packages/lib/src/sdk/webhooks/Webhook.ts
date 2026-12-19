@@ -8,7 +8,7 @@ import type { IMessageResponse } from "../../models/sdk/messages/wire/interfaces
 import { DiscordRestClient } from "../client/DiscordRestClient"
 import { UserManager } from "../users/UserManager"
 import { Message } from "../messages/Message"
-import { serializeMessagePayload } from "../../internal/messages/serializeMessagePayload"
+import { MessagePayloadSerializer } from "../../internal/messages/MessagePayloadSerializer"
 import { WebhookType } from "../../models/sdk/webhooks/client/enums/WebhookType"
 import type { IEditWebhookMessagePayload } from "../../models/sdk/webhooks/client/interfaces/IEditWebhookMessagePayload"
 import type { IModifyWebhookPayload } from "../../models/sdk/webhooks/client/interfaces/IModifyWebhookPayload"
@@ -329,7 +329,7 @@ class Webhook {
 
             const generation = Webhook.messageGeneration
             const files = payload.files ?? []
-            const body = serializeMessagePayload({ ...payload }, "webhookEdit", files)
+            const body = MessagePayloadSerializer.serialize({ ...payload }, "webhookEdit", files)
             const url = Routes.getWebhookMessage(credentials.id, credentials.token, messageId, {
                 thread_id: query.threadId,
                 with_components: query.withComponents,
@@ -448,7 +448,7 @@ class Webhook {
             if (query.withComponents !== undefined)
                 url.searchParams.set("with_components", String(query.withComponents))
             const files = payload.files ?? []
-            const body = serializeMessagePayload({ ...payload }, "execute", files)
+            const body = MessagePayloadSerializer.serialize({ ...payload }, "execute", files)
             const response =
                 files.length > 0
                     ? await this.client.uploadMultipart<IMessageResponse>(

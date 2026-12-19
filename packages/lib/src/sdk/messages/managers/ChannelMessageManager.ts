@@ -7,7 +7,7 @@ import type { DiscordRestClient } from "../../client/DiscordRestClient"
 import { UserManager } from "../../users/UserManager"
 import { Routes } from "../../globals/Routes"
 import { Message } from "../Message"
-import { serializeMessagePayload } from "../../../internal/messages/serializeMessagePayload"
+import { MessagePayloadSerializer } from "../../../internal/messages/MessagePayloadSerializer"
 import type { IMessageCreateOptions } from "../../../models/sdk/messages/client/interfaces/IMessageCreateOptions"
 import type { IMessageEditOptions } from "../../../models/sdk/messages/client/interfaces/IMessageEditOptions"
 import type { IMessageListOptions } from "../../../models/sdk/messages/client/interfaces/IMessageListOptions"
@@ -250,7 +250,7 @@ class ChannelMessageManager {
         files: IMessageEditOptions["files"] = [],
         id?: Snowflake,
     ): Promise<Message | null> {
-        const body = serializeMessagePayload(options, endpoint, files)
+        const body = MessagePayloadSerializer.serialize(options, endpoint, files)
         const url = Routes.getChannelMessages(this.channelId, id)
         const response =
             files.length > 0
