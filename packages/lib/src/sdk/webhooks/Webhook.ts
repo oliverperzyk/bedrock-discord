@@ -1,20 +1,28 @@
-import { HttpClient } from "../.."
+import { HttpClient } from "../../internal/clients/HttpClient"
 import { CacheManager } from "../../data/CacheManager"
 import type { IRequestResponse } from "../../models/internal/clients/http/interfaces/IRequestResponse"
 import type { Snowflake } from "../../models/sdk/data/snowflakes/types/Snowflake"
-import type { IMessage } from "../../models/sdk/messages/base/interfaces/IMessage"
+import type { IMessageResponse } from "../../models/sdk/messages/wire/interfaces/IMessageResponse"
+import { DiscordRestClient } from "../client/DiscordRestClient"
+import { UserManager } from "../users/UserManager"
+import { Message } from "../messages/Message"
+import { serializeMessagePayload } from "../../internal/messages/serializeMessagePayload"
 import { WebhookType } from "../../models/sdk/webhooks/client/enums/WebhookType"
 import type { IEditWebhookMessagePayload } from "../../models/sdk/webhooks/client/interfaces/IEditWebhookMessagePayload"
 import type { IModifyWebhookPayload } from "../../models/sdk/webhooks/client/interfaces/IModifyWebhookPayload"
 import type { IWebhook } from "../../models/sdk/webhooks/client/interfaces/IWebhook"
 import type { IWebhookMessageQuery } from "../../models/sdk/webhooks/client/interfaces/IWebhookMessageQuery"
-import { BaseComponent } from "../builders/components/base/BaseComponent"
 import { ImageDataManager } from "../data/ImageDataManager"
 import { Routes } from "../globals/Routes"
 
 /**
  * @summary Represents a Discord webhook.
- * @description A webhook is a URL that is used to send messages to a channel.
+ * @description A webhook uses its own URL credentials to access messages it created.
+ * @example
+ * ```ts
+ * const webhook = new Webhook(webhookUrl)
+ * const message = await webhook.getMessage(messageId, { threadId })
+ * ```
  */
 class Webhook {
     /**
@@ -25,9 +33,15 @@ class Webhook {
 
     /**
      * @summary Cache for webhook messages.
-     * @description Stores messages fetched or updated via with-token message endpoints, keyed by webhook URI, message id, and optional thread id.
+     * @description Stores wire messages in a credential-specific namespace with thread-aware keys.
      */
-    private static readonly MESSAGE_CACHE: CacheManager = new CacheManager("webhook-messages")
+    private readonly messageCache: CacheManager
+
+    /** @summary Cache generation. @description Prevents pending reads from restoring messages after mutation. */
+    private static messageGeneration = 0
+
+    /** @summary Embedded user resolver. @description Associates account snapshots with this instance's optional client. */
+    private readonly users: UserManager
 
     /**
      * @summary Regular expression to validate a Discord webhook URI.
@@ -73,11 +87,17 @@ class Webhook {
      * @summary Creates a new webhook.
      * @description Creates an instance of a Discord webhook, that is in demand for sending messages to a channel.
      * @param uri - Endpoint of the webhook.
+     * @param client - Optional REST client for upload adapters and trusted bot-side cache invalidation.
      * @remarks This does not verify whenever the webhook is valid, use {@link Webhook.isValid} to verify it.
      */
-    public constructor(uri: string | URL) {
+    public constructor(
+        uri: string | URL,
+        private readonly client: DiscordRestClient = new DiscordRestClient(),
+    ) {
         if (!Webhook.isValidUri(uri)) throw new URIError("Invalid webhook URI while initializing Webhook instance.")
         this.uri = uri instanceof URL ? uri.toString() : uri
+        this.messageCache = new CacheManager(`webhook-messages:${this.uri}`)
+        this.users = new UserManager(client)
     }
 
     /**
@@ -245,6 +265,8 @@ class Webhook {
             if (!response.success) return false
 
             Webhook.WEBHOOK_CACHE.delete(this.uri)
+            Webhook.messageGeneration++
+            this.messageCache.clear()
             this.internalId = null
             this.internalToken = null
             return true
@@ -255,7 +277,7 @@ class Webhook {
 
     /**
      * @summary Gets a previously sent webhook message.
-     * @description Calls `GET /webhooks/{webhook.id}/{webhook.token}/messages/{message.id}`. Uses {@link Webhook.MESSAGE_CACHE} when `cache` is true.
+     * @description Calls `GET /webhooks/{webhook.id}/{webhook.token}/messages/{message.id}`. Uses this webhook’s message cache when enabled.
      * @param messageId - Snowflake of the message created by this webhook.
      * @param query - Optional thread id when the message is in a thread.
      * @param cache - Whether to read from and write to the message cache. Defaults to `true`.
@@ -265,29 +287,22 @@ class Webhook {
         messageId: Snowflake,
         query: IWebhookMessageQuery = {},
         cache: boolean = true,
-    ): Promise<IMessage | null> {
+    ): Promise<Message | null> {
         try {
             const cacheKey: string = this.messageCacheKey(messageId, query.threadId)
-            const cachedMessage: IMessage | null | undefined = cache
-                ? Webhook.MESSAGE_CACHE.get<IMessage | null>(cacheKey)
-                : undefined
-            if (cache && cachedMessage !== undefined) return cachedMessage
+            const cachedMessage = cache ? this.messageCache.get<IMessageResponse>(cacheKey) : undefined
+            if (cachedMessage !== undefined) return new Message(this.users, cachedMessage)
 
-            const credentials: { id: Snowflake; token: string } | null = await this.resolveCredentials()
+            const generation = Webhook.messageGeneration
+            const credentials = await this.resolveCredentials()
             if (credentials === null) return null
-
-            const response: IRequestResponse<IMessage> = await HttpClient.get<IMessage>(
-                Routes.getWebhookMessage(credentials.id, credentials.token, messageId, {
-                    thread_id: query.threadId,
-                }),
+            const response = await HttpClient.get<IMessageResponse>(
+                Routes.getWebhookMessage(credentials.id, credentials.token, messageId, { thread_id: query.threadId }),
             )
-            if (response.success) {
-                if (cache) Webhook.MESSAGE_CACHE.set(cacheKey, response.data)
-                return response.data
-            }
-
-            if (cache) Webhook.MESSAGE_CACHE.set(cacheKey, null)
-            return null
+            if (!response.success) return null
+            const message = new Message(this.users, response.data)
+            if (cache && generation === Webhook.messageGeneration) this.messageCache.set(cacheKey, message.data)
+            return message
         } catch {
             return null
         }
@@ -295,7 +310,7 @@ class Webhook {
 
     /**
      * @summary Edits a previously sent webhook message.
-     * @description Calls `PATCH /webhooks/{webhook.id}/{webhook.token}/messages/{message.id}` with a JSON body. Does not upload multipart files. Updates the message cache on success.
+     * @description Calls `PATCH /webhooks/{webhook.id}/{webhook.token}/messages/{message.id}` with JSON or multipart. Replaces the cached result on success.
      * @param messageId - Snowflake of the message created by this webhook.
      * @param payload - Fields to update; every field is optional and nullable.
      * @param query - Optional thread id and `with_components` flag.
@@ -305,37 +320,35 @@ class Webhook {
         messageId: Snowflake,
         payload: IEditWebhookMessagePayload,
         query: IWebhookMessageQuery = {},
-    ): Promise<IMessage | null> {
+    ): Promise<Message | null> {
         try {
             const credentials: { id: Snowflake; token: string } | null = await this.resolveCredentials()
             if (credentials === null) return null
 
-            const body: Record<string, unknown> = {}
-            if (payload.content !== undefined) body.content = payload.content
-            if (payload.embeds !== undefined) body.embeds = payload.embeds
-            if (payload.flags !== undefined) body.flags = payload.flags
-            if (payload.allowedMentions !== undefined) body.allowed_mentions = payload.allowedMentions
-            if (payload.attachments !== undefined) body.attachments = payload.attachments
-            if (payload.poll !== undefined) body.poll = payload.poll
-            if (payload.components !== undefined) {
-                body.components =
-                    payload.components === null
-                        ? null
-                        : payload.components.map((component: BaseComponent) => component.toJSON())
-            }
-
-            const response: IRequestResponse<IMessage> = await HttpClient.patch<IMessage>(
-                Routes.getWebhookMessage(credentials.id, credentials.token, messageId, {
-                    thread_id: query.threadId,
-                    with_components: query.withComponents,
-                }),
-                undefined,
-                { body },
-            )
+            const files = payload.files ?? []
+            const body = serializeMessagePayload({ ...payload }, "webhookEdit", files)
+            const url = Routes.getWebhookMessage(credentials.id, credentials.token, messageId, {
+                thread_id: query.threadId,
+                with_components: query.withComponents,
+            })
+            const response =
+                files.length > 0
+                    ? await this.client.uploadMultipart<IMessageResponse>(
+                          url,
+                          { payload_json: JSON.stringify(body) },
+                          files.map((file, index) => ({ ...file, name: `files[${index}]` })),
+                          undefined,
+                          "PATCH",
+                          "webhook",
+                      )
+                    : await HttpClient.patch<IMessageResponse>(url, undefined, { body })
             if (!response.success) return null
 
-            Webhook.MESSAGE_CACHE.set(this.messageCacheKey(messageId, query.threadId), response.data)
-            return response.data
+            const message = new Message(this.users, response.data)
+            Webhook.messageGeneration++
+            this.messageCache.set(this.messageCacheKey(messageId, query.threadId), message.data)
+            this.client.invalidateResource(Routes.getChannelMessages(message.channelId, message.id))
+            return message
         } catch {
             return null
         }
@@ -360,7 +373,18 @@ class Webhook {
             )
             if (!response.success) return false
 
-            Webhook.MESSAGE_CACHE.delete(this.messageCacheKey(messageId, query.threadId))
+            Webhook.messageGeneration++
+            const key = this.messageCacheKey(messageId, query.threadId)
+            const channelId =
+                query.threadId ??
+                this.messageCache.get<IMessageResponse>(key)?.channel_id ??
+                Webhook.WEBHOOK_CACHE.get<IWebhook<false>>(this.uri)?.channelId
+            this.messageCache.delete(key)
+            if (channelId != null) {
+                this.client.invalidateResource(Routes.getChannelMessages(channelId, messageId))
+                this.client.invalidateResource(Routes.getChannel(channelId))
+                this.client.invalidateGuildChannelLists()
+            }
             return true
         } catch {
             return false
@@ -381,13 +405,13 @@ class Webhook {
 
     /**
      * @summary Builds a message cache key.
-     * @description Combines this webhook URI, message id, and optional thread id so thread-scoped fetches do not collide.
+     * @description Separates thread-scoped results inside the credential-specific cache.
      * @param messageId - Snowflake of the message.
      * @param threadId - Optional thread snowflake from the query.
      * @returns The cache key string.
      */
     private messageCacheKey(messageId: Snowflake, threadId?: Snowflake): string {
-        return `${this.uri}:${messageId}:${threadId ?? ""}`
+        return `${messageId}:${threadId ?? ""}`
     }
 }
 

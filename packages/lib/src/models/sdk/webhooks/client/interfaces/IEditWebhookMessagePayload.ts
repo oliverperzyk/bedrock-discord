@@ -1,8 +1,8 @@
-import type { BaseComponent } from "../../../../../sdk/builders/components/base/BaseComponent"
+import type { IMessageEditOptions } from "../../../messages/client/interfaces/IMessageEditOptions"
 
 /**
  * @summary JSON body for editing a webhook message.
- * @description Payload for `PATCH /webhooks/{webhook.id}/{webhook.token}/messages/{message.id}`. Every field is optional and nullable. File uploads (`files[n]` / `payload_json`) are not supported here; use attachment metadata only to keep or drop existing files.
+ * @description Payload for `PATCH /webhooks/{webhook.id}/{webhook.token}/messages/{message.id}`. Fields can be omitted. New files require an explicit list of retained attachments.
  */
 interface IEditWebhookMessagePayload {
     /**
@@ -33,7 +33,7 @@ interface IEditWebhookMessagePayload {
      * @summary Message components.
      * @description Component builders serialized with `toJSON()`, or `null` to clear when allowed.
      */
-    readonly components?: ReadonlyArray<BaseComponent> | null
+    readonly components?: IMessageEditOptions["components"]
 
     /**
      * @summary Attachment metadata.
@@ -41,9 +41,13 @@ interface IEditWebhookMessagePayload {
      */
     readonly attachments?: ReadonlyArray<Record<string, unknown>> | null
 
+    /** @summary Files to upload. @description Sends named file parts alongside the JSON edit. */
+    readonly files?: IMessageEditOptions["files"]
+
     /**
      * @summary Poll object.
-     * @description Plain poll create request until a Poll builder exists. Discord only allows adding polls when editing deferred interaction responses.
+     * @description Preserves the legacy nullable field. Discord only supports adding a poll on deferred interaction edits.
+     * @deprecated Use a poll when executing the webhook.
      */
     readonly poll?: Record<string, unknown> | null
 }
