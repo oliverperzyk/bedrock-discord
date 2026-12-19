@@ -1,3 +1,4 @@
+import { ChannelMessageManager } from "../../messages/managers/ChannelMessageManager"
 import type { IChannel } from "../../../models/sdk/channels/base/interfaces/IChannel"
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import { BaseChannel } from "../BaseChannel"
@@ -15,6 +16,12 @@ import { UserManager } from "../../users/UserManager"
  */
 abstract class BaseDMChannel<T extends ChannelType.DM | ChannelType.GROUP_DM> extends BaseChannel<T> {
     /**
+     * @summary Channel message operations.
+     * @description Uses the channel ID and its owning REST client.
+     */
+    public readonly messages: ChannelMessageManager
+
+    /**
      * @summary Direct message recipients.
      * @description Contains user snapshots when Discord includes the recipient list. The wire records remain available through toJSON.
      */
@@ -28,6 +35,7 @@ abstract class BaseDMChannel<T extends ChannelType.DM | ChannelType.GROUP_DM> ex
      */
     protected constructor(manager: ChannelManager, data: IChannel<T>) {
         super(manager, data)
+        this.messages = new ChannelMessageManager(manager.client, data.id)
         const users = new UserManager(manager.client)
         this.recipients = data.recipients?.flatMap((recipient) => users.resolve(recipient) ?? [])
     }
