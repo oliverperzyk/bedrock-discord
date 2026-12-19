@@ -1,4 +1,5 @@
 import type { Snowflake } from "../../../data/snowflakes/types/Snowflake"
+import type { IPartialUserResponse } from "../../../users/wire/interfaces/IPartialUserResponse"
 import type { ChannelType } from "../enums/ChannelType"
 import type { VideoQualityMode } from "../enums/VideoQualityMode"
 import type { ForumSortOrder } from "../enums/ForumSortOrder"
@@ -91,7 +92,7 @@ interface IChannel<T extends ChannelType = ChannelType> {
      * @summary Direct message recipients.
      * @description Raw Discord user payloads returned with DMs.
      */
-    readonly recipients?: readonly Readonly<Record<string, unknown>>[]
+    readonly recipients?: readonly IPartialUserResponse[]
 
     /**
      * @summary Group DM icon.

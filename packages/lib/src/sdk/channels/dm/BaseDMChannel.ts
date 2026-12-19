@@ -2,6 +2,8 @@ import type { IChannel } from "../../../models/sdk/channels/base/interfaces/ICha
 import { ChannelType } from "../../../models/sdk/channels/base/enums/ChannelType"
 import { BaseChannel } from "../BaseChannel"
 import type { ChannelManager } from "../managers/ChannelManager"
+import type { User } from "../../users/User"
+import { UserManager } from "../../users/UserManager"
 
 /**
  * @summary Base for direct-message channels.
@@ -13,6 +15,12 @@ import type { ChannelManager } from "../managers/ChannelManager"
  */
 abstract class BaseDMChannel<T extends ChannelType.DM | ChannelType.GROUP_DM> extends BaseChannel<T> {
     /**
+     * @summary Direct message recipients.
+     * @description Contains user snapshots when Discord includes the recipient list. The wire records remain available through toJSON.
+     */
+    public readonly recipients: readonly User[] | undefined
+
+    /**
      * @summary Creates a channel base snapshot.
      * @description Stores the manager and data shared by direct-message channels.
      * @param manager - Owning channel manager.
@@ -20,14 +28,8 @@ abstract class BaseDMChannel<T extends ChannelType.DM | ChannelType.GROUP_DM> ex
      */
     protected constructor(manager: ChannelManager, data: IChannel<T>) {
         super(manager, data)
-    }
-
-    /**
-     * @summary Direct message recipients.
-     * @description Contains user payloads provided by Discord.
-     */
-    public get recipients(): readonly Readonly<Record<string, unknown>>[] | undefined {
-        return this.data.recipients
+        const users = new UserManager(manager.client)
+        this.recipients = data.recipients?.flatMap((recipient) => users.resolve(recipient) ?? [])
     }
 
     /**
