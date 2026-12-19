@@ -39,7 +39,7 @@ class Section<TComponent extends AnySectionComponent = TextDisplay> extends Base
 
     /**
      * @summary Accessory shown beside the content.
-     * @description Required when serializing. A button or a {@link SectionAccessory} such as a thumbnail.
+     * @description Required when serializing. The builder must serialize to a button or thumbnail accessory.
      */
     private accessory?: AnySectionAccessory
 

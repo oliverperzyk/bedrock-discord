@@ -1,10 +1,9 @@
-import type { BaseButton } from "../../../../../../sdk/builders/components/buttons/base/BaseButton"
-import type { SectionAccessory } from "../../../../../../sdk/builders/components/display/SectionAccessory"
+import type { BaseComponent } from "../../../../../../sdk/builders/components/base/BaseComponent"
 
 /**
  * @summary Component that can be a section accessory.
- * @description Union of builders accepted by {@link Section.setAccessory}. Buttons today; {@link SectionAccessory} covers thumbnail-style accessories as they land.
+ * @description Matches the component builder accepted by {@link Section.setAccessory}. Its payload must represent a Discord section accessory, such as a button or thumbnail.
  */
-type AnySectionAccessory = BaseButton | SectionAccessory
+type AnySectionAccessory = BaseComponent
 
 export type { AnySectionAccessory }
