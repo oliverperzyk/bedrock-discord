@@ -14,9 +14,9 @@ interface IMultipartRequest {
 
     /**
      * @summary Request method.
-     * @description Multipart creation uses POST.
+     * @description Creation uses POST and message edits use PATCH.
      */
-    readonly method: "POST"
+    readonly method: "POST" | "PATCH"
 
     /**
      * @summary Request headers.

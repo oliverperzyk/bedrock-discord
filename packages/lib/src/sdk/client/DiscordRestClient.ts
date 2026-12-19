@@ -131,12 +131,14 @@ class DiscordRestClient {
     }
 
     /**
-     * @summary Sends an authenticated multipart request.
+     * @summary Sends a Discord multipart request.
      * @description Passes unencoded form fields and exact file bytes to the configured transport.
      * @param url - Discord API URL.
      * @param fields - Text parts required by the endpoint.
      * @param files - Binary parts and their form field names.
      * @param reason - Optional audit reason.
+     * @param method - HTTP method supported by the endpoint.
+     * @param authentication - Bot header or webhook URL credentials.
      * @returns Discord's response envelope or an adapter failure.
      */
     public async uploadMultipart<D>(
@@ -144,8 +146,10 @@ class DiscordRestClient {
         fields: Readonly<Record<string, string>>,
         files: readonly IMultipartFile[],
         reason?: string,
+        method: "POST" | "PATCH" = "POST",
+        authentication: "bot" | "webhook" = "bot",
     ): Promise<IRequestResponse<D>> {
-        const headers = this.getHeaders(reason)
+        const headers = authentication === "bot" ? this.getHeaders(reason) : []
         if (this.multipartRequestUploader === null)
             throw new TypeError(
                 "Configure a multipart upload adapter with DiscordRestClient.setMultipartRequestUploader first.",
@@ -153,7 +157,7 @@ class DiscordRestClient {
         try {
             const response = await this.multipartRequestUploader({
                 url: this.withVersion(url),
-                method: "POST",
+                method,
                 headers,
                 fields,
                 files,
