@@ -43,7 +43,8 @@ Add tests only when the user explicitly asks for them. Run existing checks and t
 - Use Conventional Commits in the form `type(scope): subject`. Omit the scope when no component or concern fits. Use an imperative subject and name the behavior that changed.
 - Choose a type that reflects the change, such as `feat`, `fix`, `docs`, `refactor`, `chore`, or `ci`. Use a scope such as `api`, `docs`, `lib`, `docker`, or `release` when it aids triage.
 - Examples include `fix(api): reject unsupported content types` and `ci(release): group notes by component`. Mark breaking changes with `!` and explain the migration in a `BREAKING CHANGE:` footer.
-- Keep each commit focused. Lefthook validates messages through Commitlint, and the release notes use commit subjects and changed paths.
+- Use one class per commit. Include only that class and its associated models, types, and exports. Split changes that touch multiple classes into separate commits even when they serve the same feature. Commit independent changes that have no owning class separately.
+- Lefthook validates messages through Commitlint, and the release notes use commit subjects and changed paths.
 - Follow `.github/PULL_REQUEST_TEMPLATE.md`. Explain what changed and why, link related issues, and report validation results. Include the Minecraft Bedrock version and setup for in-game changes and document compatibility or deployment steps when applicable.
 
 ## Deployment and Releases
