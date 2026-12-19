@@ -1,4 +1,5 @@
 import type { IChannelInviteChannel } from "./IChannelInviteChannel"
+import type { IPartialUserResponse } from "../../../users/wire/interfaces/IPartialUserResponse"
 
 /**
  * @summary Channel invite response.
@@ -33,7 +34,7 @@ interface IChannelInvite {
      * @summary Inviter.
      * @description Raw user payload for the creator when available.
      */
-    readonly inviter?: Readonly<Record<string, unknown>>
+    readonly inviter?: IPartialUserResponse
 
     /**
      * @summary Expiration.
@@ -81,7 +82,7 @@ interface IChannelInvite {
      * @summary Stream participant.
      * @description Raw user payload for a stream invitation.
      */
-    readonly target_user?: Readonly<Record<string, unknown>>
+    readonly target_user?: IPartialUserResponse
 
     /**
      * @summary Embedded application.
