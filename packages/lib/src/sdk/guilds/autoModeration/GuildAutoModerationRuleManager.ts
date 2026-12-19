@@ -1,8 +1,5 @@
-import { mapAutoModerationRule } from "../../../internal/guilds/autoModeration/mapAutoModerationRule"
-import {
-    serializeAutoModerationRuleCreate,
-    serializeAutoModerationRuleEdit,
-} from "../../../internal/guilds/autoModeration/serializeAutoModerationRule"
+import { AutoModerationRuleMapper } from "../../../internal/guilds/autoModeration/AutoModerationRuleMapper"
+import { AutoModerationRuleSerializer } from "../../../internal/guilds/autoModeration/AutoModerationRuleSerializer"
 import type { IAutoModerationRuleOperations } from "../../../models/internal/guilds/autoModeration/interfaces/IAutoModerationRuleOperations"
 import type { IResourceFetchOptions } from "../../../models/sdk/client/interfaces/IResourceFetchOptions"
 import type { Snowflake } from "../../../models/sdk/data/snowflakes/types/Snowflake"
@@ -90,7 +87,7 @@ class GuildAutoModerationRuleManager implements IAutoModerationRuleOperations {
     public async create(options: AutoModerationRuleCreateOptions): Promise<GuildAutoModerationRule | null> {
         const response = await this.client.post<AutoModerationRuleResponse>(
             this.collectionUrl,
-            serializeAutoModerationRuleCreate(options),
+            AutoModerationRuleSerializer.serializeCreate(options),
             options.reason,
         )
         if (!response.success) return null
@@ -115,7 +112,7 @@ class GuildAutoModerationRuleManager implements IAutoModerationRuleOperations {
         const triggerType = rule instanceof GuildAutoModerationRule ? rule.triggerType : undefined
         const response = await this.client.patch<AutoModerationRuleResponse>(
             this.itemUrl(id),
-            serializeAutoModerationRuleEdit(options, triggerType),
+            AutoModerationRuleSerializer.serializeEdit(options, triggerType),
             options.reason,
         )
         if (!response.success) return null
@@ -175,7 +172,7 @@ class GuildAutoModerationRuleManager implements IAutoModerationRuleOperations {
      * @param id - Expected rule ID for an item response.
      */
     private resolve(data: AutoModerationRuleResponse | undefined, id?: Snowflake): GuildAutoModerationRule | null {
-        const snapshot = mapAutoModerationRule(data, this.guildId, id)
+        const snapshot = AutoModerationRuleMapper.map(data, this.guildId, id)
         if (!snapshot) return null
 
         const rule = new GuildAutoModerationRule(this, snapshot)
