@@ -8,7 +8,7 @@ RUN bun run build
 
 FROM oven/bun:canary-slim AS runner
 
-LABEL org.opencontainers.image.title="@/bedrock-discord/docs" \
+LABEL org.opencontainers.image.title="@bedrock-discord/docs" \
     org.opencontainers.image.description="A documentation website for the Bedrock Discord library." \
     org.opencontainers.image.version="0.0.1" \
     org.opencontainers.image.authors="Oliwier Perzyński <olek@oliverperzyk.com>" \
